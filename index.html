@@ -471,6 +471,7 @@
     <button class="config-save-btn" onclick="saveJWT()">Save key</button>
     <p class="config-note">
       Get a free JWT at <a href="https://app.pinata.cloud/developers/api-keys" target="_blank">app.pinata.cloud → API Keys</a>.
+      Make sure to enable the <strong>pinFileToIPFS</strong> scope when creating the key.
       Your key is saved only in your browser's localStorage — never sent anywhere except Pinata.
     </p>
   </div>
@@ -557,8 +558,9 @@
       <button class="copy-btn" onclick="copyCID()">Copy</button>
     </div>
     <div class="gateway-links">
-      <a class="gateway-link" id="gatewayIPFS" href="#" target="_blank">View on IPFS ↗</a>
-      <a class="gateway-link" id="gatewayPinata" href="#" target="_blank">View on Pinata Gateway ↗</a>
+      <a class="gateway-link" id="gatewayCloudflare" href="#" target="_blank">View on Cloudflare ↗</a>
+      <a class="gateway-link" id="gatewayDweb" href="#" target="_blank">View on dweb.link ↗</a>
+      <a class="gateway-link" id="gatewayPinata" href="#" target="_blank">View on Pinata ↗</a>
     </div>
   </div>
 
@@ -661,7 +663,6 @@ async function generateDescription() {
   try {
     const messages = [];
 
-    // If image file selected, send it as vision input for better description
     if (selectedFile && selectedFile.type.startsWith('image/')) {
       const b64 = await fileToBase64(selectedFile);
       const mediaType = selectedFile.type;
@@ -728,7 +729,6 @@ async function sealToVault() {
     setProgress(25);
     showStatus('Uploading to Filecoin via Pinata…');
 
-    // Build FormData for Pinata
     const fd = new FormData();
     fd.append('file', selectedFile, selectedFile.name);
     fd.append('pinataMetadata', JSON.stringify({
@@ -752,6 +752,7 @@ async function sealToVault() {
     if (!resp.ok) {
       const errBody = await resp.text();
       if (resp.status === 401) throw new Error('Invalid Pinata JWT. Please check your API key.');
+      if (resp.status === 403) throw new Error('Pinata JWT is missing the pinFileToIPFS scope. Create a new key with that permission enabled at app.pinata.cloud → API Keys.');
       throw new Error(`Upload failed (${resp.status}): ${errBody}`);
     }
 
@@ -765,13 +766,11 @@ async function sealToVault() {
     await delay(400);
     setProgress(100);
 
-    // Generate thumbnail for images
     let thumbData = null;
     if (selectedFile.type.startsWith('image/')) {
       thumbData = await fileToThumb(selectedFile, 48);
     }
 
-    // Save to local vault
     const item = {
       id: Date.now(),
       title,
@@ -791,7 +790,6 @@ async function sealToVault() {
     showSuccess(cid);
     renderVault();
 
-    // Reset form
     clearFile();
     document.getElementById('titleInput').value = '';
     document.getElementById('toolSelect').value = '';
@@ -829,7 +827,7 @@ function renderVault() {
       </div>
       <div class="item-actions">
         <div class="item-date">${item.date}</div>
-        <a class="item-link" href="https://ipfs.io/ipfs/${item.cid}" target="_blank">View ↗</a>
+        <a class="item-link" href="https://cloudflare-ipfs.com/ipfs/${item.cid}" target="_blank">View ↗</a>
         <button class="item-delete" onclick="deleteItem(${item.id})" title="Remove from vault">✕</button>
       </div>
     </div>`).join('');
@@ -870,7 +868,8 @@ function showError(msg) {
 function hideError() { document.getElementById('errorCard').classList.remove('visible'); }
 function showSuccess(cid) {
   document.getElementById('cidDisplay').textContent = cid;
-  document.getElementById('gatewayIPFS').href = `https://ipfs.io/ipfs/${cid}`;
+  document.getElementById('gatewayCloudflare').href = `https://cloudflare-ipfs.com/ipfs/${cid}`;
+  document.getElementById('gatewayDweb').href = `https://${cid}.ipfs.dweb.link`;
   document.getElementById('gatewayPinata').href = `https://gateway.pinata.cloud/ipfs/${cid}`;
   document.getElementById('successCard').classList.add('visible');
 }
@@ -944,4 +943,4 @@ function fileToThumb(file, size) {
 }
 </script>
 </body>
-  </html>
+</html>
