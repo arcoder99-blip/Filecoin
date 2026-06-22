@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Portfolio Vault — Filecoin</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0f11;
+    --bg2: #161719;
+    --bg3: #1e2024;
+    --border: rgba(255,255,255,0.08);
+    --border-hover: rgba(255,255,255,0.15);
+    --gold: #c9a84c;
+    --gold-dim: rgba(201,168,76,0.15);
+    --gold-glow: rgba(201,168,76,0.08);
+    --text: #e8e6e1;
+    --text-muted: #8a8884;
+    --text-dim: #5a5856;
+    --green: #4caf7d;
+    --green-dim: rgba(76,175,125,0.12);
+    --red: #e05c5c;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  html { background: var(--bg); color: var(--text); font-family: var(--sans); }
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* ── Header ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: rgba(14,15,17,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .logo-icon {
+    width: 28px; height: 28px;
+    border: 1.5px solid var(--gold);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+  }
+  .logo span { color: var(--gold); }
+  .network-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.4} }
+
+  /* ── Main layout ── */
+  main {
+    flex: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 2.5rem 1.5rem;
+  }
+
+  /* ── API Key config banner ── */
+  .config-banner {
+    background: var(--gold-dim);
+    border: 1px solid rgba(201,168,76,0.25);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .config-banner label {
+    font-size: 12px;
+    color: var(--gold);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .config-banner input {
+    flex: 1;
+    min-width: 200px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 10px;
+    outline: none;
+  }
+  .config-banner input:focus { border-color: var(--gold); }
+  .config-banner input::placeholder { color: var(--text-dim); }
+  .config-save-btn {
+    font-size: 12px;
+    padding: 7px 14px;
+    background: var(--gold);
+    color: #0e0f11;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--sans);
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.2s;
+  }
+  .config-save-btn:hover { opacity: 0.85; }
+  .config-note {
+    width: 100%;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+  .config-note a { color: var(--gold); text-decoration: none; }
+  .config-note a:hover { text-decoration: underline; }
+
+  /* ── Upload area ── */
+  .upload-area {
+    border: 1.5px dashed var(--border-hover);
+    border-radius: var(--radius);
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+    margin-bottom: 1.5rem;
+  }
+  .upload-area:hover, .upload-area.drag-over {
+    border-color: var(--gold);
+    background: var(--gold-glow);
+  }
+  .upload-area input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .vault-seal {
+    width: 64px; height: 64px;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.25rem;
+    font-size: 24px; color: var(--gold);
+    transition: transform 0.4s;
+    position: relative;
+  }
+  .vault-seal::before {
+    content: '';
+    position: absolute; inset: -6px;
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 50%;
+  }
+  .upload-area:hover .vault-seal { transform: scale(1.05) rotate(15deg); }
+  .upload-title { font-size: 16px; font-weight: 500; margin-bottom: 6px; }
+  .upload-sub { font-size: 13px; color: var(--text-muted); }
+
+  /* ── File preview strip ── */
+  .preview-strip {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 1rem;
+    font-size: 13px;
+  }
+  .preview-strip.visible { display: flex; }
+  .preview-thumb {
+    width: 36px; height: 36px;
+    border-radius: 4px;
+    background: var(--bg2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0; overflow: hidden;
+  }
+  .preview-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .preview-info { flex: 1; min-width: 0; }
+  .preview-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .preview-size { font-size: 11px; color: var(--text-dim); font-family: var(--mono); }
+  .clear-file {
+    background: transparent; border: none;
+    color: var(--text-dim); cursor: pointer;
+    font-size: 16px; padding: 2px 4px;
+    transition: color 0.2s;
+  }
+  .clear-file:hover { color: var(--text); }
+
+  /* ── Metadata row ── */
+  .meta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .field input, .field textarea, .field select {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: none;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--gold); }
+  .field select option { background: var(--bg2); }
+
+  /* ── AI Description ── */
+  .ai-desc-row { margin-bottom: 1.5rem; }
+  .ai-desc-header {
+    display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 6px;
+  }
+  .ai-badge {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--gold); font-family: var(--mono);
+  }
+  .ai-badge::before { content: '◆'; font-size: 8px; }
+  .ai-btn {
+    font-size: 11px; padding: 4px 10px;
+    background: var(--gold-dim);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: var(--radius-sm);
+    color: var(--gold);
+    cursor: pointer; font-family: var(--sans);
+    transition: background 0.2s;
+  }
+  .ai-btn:hover { background: rgba(201,168,76,0.25); }
+  .ai-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Seal button ── */
+  .seal-btn {
+    width: 100%; padding: 13px;
+    background: var(--gold); color: #0e0f11;
+    border: none; border-radius: var(--radius);
+    font-family: var(--sans); font-size: 14px; font-weight: 600;
+    cursor: pointer; letter-spacing: 0.02em;
+    transition: opacity 0.2s, transform 0.1s;
+    margin-bottom: 2rem;
+  }
+  .seal-btn:hover { opacity: 0.9; }
+  .seal-btn:active { transform: scale(0.99); }
+  .seal-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Status bar ── */
+  .status-bar {
+    display: none; align-items: center; gap: 10px;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 16px;
+    margin-bottom: 1.5rem; font-size: 13px;
+  }
+  .status-bar.visible { display: flex; }
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite; flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status-text { color: var(--text-muted); }
+  .status-text b { color: var(--text); font-weight: 500; }
+
+  /* ── Progress bar ── */
+  .progress-wrap {
+    height: 3px; background: var(--border);
+    border-radius: 2px; overflow: hidden;
+    margin-top: 8px; width: 100%;
+  }
+  .progress-bar {
+    height: 100%; background: var(--gold);
+    border-radius: 2px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+
+  /* ── Success card ── */
+  .success-card {
+    display: none;
+    background: var(--green-dim);
+    border: 1px solid rgba(76,175,125,0.25);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem; font-size: 13px;
+  }
+  .success-card.visible { display: block; }
+  .success-header {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 10px; font-weight: 500; color: var(--green);
+  }
+  .success-header::before { content: '✓'; font-size: 14px; }
+  .cid-display {
+    font-family: var(--mono); font-size: 11px; color: var(--text-muted);
+    background: rgba(0,0,0,0.3); padding: 8px 12px;
+    border-radius: var(--radius-sm); word-break: break-all;
+    display: flex; align-items: flex-start;
+    justify-content: space-between; gap: 8px; margin-bottom: 8px;
+  }
+  .copy-btn {
+    font-size: 11px; padding: 3px 8px;
+    background: transparent;
+    border: 1px solid var(--border-hover);
+    border-radius: 4px; color: var(--text-muted);
+    cursor: pointer; white-space: nowrap;
+    font-family: var(--sans); transition: color 0.2s; flex-shrink: 0;
+  }
+  .copy-btn:hover { color: var(--text); }
+  .gateway-links { display: flex; gap: 12px; flex-wrap: wrap; }
+  .gateway-link {
+    font-size: 12px; color: var(--gold);
+    text-decoration: none;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .gateway-link:hover { text-decoration: underline; }
+
+  /* ── Error card ── */
+  .error-card {
+    display: none;
+    background: rgba(224,92,92,0.08);
+    border: 1px solid rgba(224,92,92,0.25);
+    border-radius: var(--radius); padding: 12px 16px;
+    margin-bottom: 1.5rem; font-size: 13px; color: var(--red);
+  }
+  .error-card.visible { display: block; }
+
+  /* ── Section header ── */
+  .section-head {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem; padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-head h2 {
+    font-size: 13px; font-weight: 500; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.07em;
+  }
+  .section-actions { display: flex; gap: 8px; align-items: center; }
+  .count-badge {
+    font-size: 11px; font-family: var(--mono); color: var(--text-dim);
+    background: var(--bg3); padding: 2px 8px; border-radius: 20px;
+  }
+  .clear-vault-btn {
+    font-size: 11px; padding: 3px 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-dim); cursor: pointer;
+    font-family: var(--sans); transition: color 0.2s, border-color 0.2s;
+  }
+  .clear-vault-btn:hover { color: var(--red); border-color: rgba(224,92,92,0.4); }
+
+  /* ── Vault items ── */
+  .vault-grid { display: flex; flex-direction: column; gap: 10px; }
+  .vault-item {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1rem 1.25rem;
+    display: grid; grid-template-columns: auto 1fr auto;
+    gap: 1rem; align-items: center;
+    transition: border-color 0.15s;
+  }
+  .vault-item:hover { border-color: var(--border-hover); }
+  .item-thumb {
+    width: 48px; height: 48px;
+    border-radius: var(--radius-sm);
+    background: var(--bg3); border: 1px solid var(--border);
+    overflow: hidden; display: flex; align-items: center;
+    justify-content: center; font-size: 20px; flex-shrink: 0;
+  }
+  .item-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .item-info { min-width: 0; }
+  .item-name {
+    font-size: 14px; font-weight: 500; margin-bottom: 3px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .item-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .tag { font-size: 10px; padding: 2px 7px; border-radius: 20px; font-family: var(--mono); }
+  .tag-type { background: var(--gold-dim); color: var(--gold); }
+  .tag-tool { background: rgba(120,120,200,0.15); color: #a0a0d0; }
+  .item-cid {
+    font-family: var(--mono); font-size: 10px; color: var(--text-dim);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .item-actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .item-date { font-size: 11px; color: var(--text-dim); font-family: var(--mono); }
+  .item-link {
+    font-size: 11px; color: var(--gold); text-decoration: none;
+    padding: 3px 8px; border: 1px solid rgba(201,168,76,0.25);
+    border-radius: var(--radius-sm); transition: background 0.2s;
+  }
+  .item-link:hover { background: var(--gold-dim); }
+  .item-delete {
+    font-size: 11px; color: var(--text-dim); background: transparent;
+    border: none; cursor: pointer; padding: 2px 4px;
+    transition: color 0.2s; font-family: var(--sans);
+  }
+  .item-delete:hover { color: var(--red); }
+
+  /* ── Empty state ── */
+  .empty-state {
+    text-align: center; padding: 3rem 1rem;
+    color: var(--text-dim); font-size: 13px;
+  }
+  .empty-state p:first-child { font-size: 28px; margin-bottom: 8px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .meta-row { grid-template-columns: 1fr; }
+    .vault-item { grid-template-columns: auto 1fr; }
+    .item-actions { flex-direction: row; align-items: center; }
+    header { padding: 0 1rem; }
+    main { padding: 1.5rem 1rem; }
+    .config-banner { flex-direction: column; align-items: flex-start; }
+    .config-banner input { min-width: unset; width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⬡</div>
+    AI <span>Vault</span>
+  </div>
+  <div class="network-pill">
+    <span class="dot"></span>
+    Filecoin + IPFS
+  </div>
+</header>
+
+<main>
+
+  <!-- Pinata JWT config -->
+  <div class="config-banner" id="configBanner">
+    <label>⬡ Pinata JWT</label>
+    <input type="password" id="pinataJWT" placeholder="Paste your Pinata JWT here…" autocomplete="off" />
+    <button class="config-save-btn" onclick="saveJWT()">Save key</button>
+    <p class="config-note">
+      Get a free JWT at <a href="https://app.pinata.cloud/developers/api-keys" target="_blank">app.pinata.cloud → API Keys</a>.
+      Your key is saved only in your browser's localStorage — never sent anywhere except Pinata.
+    </p>
+  </div>
+
+  <!-- Upload area -->
+  <div class="upload-area" id="dropZone">
+    <input type="file" id="fileInput" accept="image/*,video/*,audio/*,.pdf,.txt,.json,.svg" />
+    <div class="vault-seal">⬡</div>
+    <div class="upload-title">Drop your AI creation here</div>
+    <div class="upload-sub">Images, audio, video, PDF, text — any AI-generated work</div>
+  </div>
+
+  <!-- File preview -->
+  <div class="preview-strip" id="previewStrip">
+    <div class="preview-thumb" id="previewThumb">📄</div>
+    <div class="preview-info">
+      <div class="preview-name" id="previewName">—</div>
+      <div class="preview-size" id="previewSize">—</div>
+    </div>
+    <button class="clear-file" onclick="clearFile()" title="Remove file">✕</button>
+  </div>
+
+  <!-- Metadata -->
+  <div class="meta-row">
+    <div class="field">
+      <label>Title</label>
+      <input type="text" id="titleInput" placeholder="Name this piece…" />
+    </div>
+    <div class="field">
+      <label>AI tool used</label>
+      <select id="toolSelect">
+        <option value="">Select tool…</option>
+        <option>Midjourney</option>
+        <option>DALL·E 3</option>
+        <option>Stable Diffusion</option>
+        <option>Sora</option>
+        <option>Runway</option>
+        <option>Claude</option>
+        <option>ChatGPT</option>
+        <option>Udio</option>
+        <option>Suno</option>
+        <option>Flux</option>
+        <option>Other</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- AI Description -->
+  <div class="ai-desc-row">
+    <div class="ai-desc-header">
+      <div class="field" style="gap:0">
+        <span style="font-size:11px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em">Description</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="ai-badge">AI-assist</span>
+        <button class="ai-btn" id="aiDescBtn" onclick="generateDescription()">Generate ✦</button>
+      </div>
+    </div>
+    <div class="field" style="margin-top:6px">
+      <textarea id="descInput" rows="3" placeholder="Describe your creation, the prompt used, or the story behind it…"></textarea>
+    </div>
+  </div>
+
+  <!-- Seal button -->
+  <button class="seal-btn" id="sealBtn" onclick="sealToVault()">⬡ Seal to Vault</button>
+
+  <!-- Status -->
+  <div class="status-bar" id="statusBar">
+    <div class="spinner"></div>
+    <div style="flex:1">
+      <div class="status-text" id="statusText">Preparing…</div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-card" id="errorCard"></div>
+
+  <!-- Success -->
+  <div class="success-card" id="successCard">
+    <div class="success-header">Sealed to Filecoin via Pinata</div>
+    <div class="cid-display">
+      <span id="cidDisplay" style="word-break:break-all">—</span>
+      <button class="copy-btn" onclick="copyCID()">Copy</button>
+    </div>
+    <div class="gateway-links">
+      <a class="gateway-link" id="gatewayIPFS" href="#" target="_blank">View on IPFS ↗</a>
+      <a class="gateway-link" id="gatewayPinata" href="#" target="_blank">View on Pinata Gateway ↗</a>
+    </div>
+  </div>
+
+  <!-- Vault collection -->
+  <div class="section-head">
+    <h2>Your vault</h2>
+    <div class="section-actions">
+      <span class="count-badge" id="countBadge">0 pieces</span>
+      <button class="clear-vault-btn" onclick="clearVault()">Clear all</button>
+    </div>
+  </div>
+  <div class="vault-grid" id="vaultGrid"></div>
+
+</main>
+
+<script>
+// ── State ──────────────────────────────────────────────
+let selectedFile = null;
+let vaultItems = [];
+
+try { vaultItems = JSON.parse(localStorage.getItem('vaultItems') || '[]'); } catch(e) { vaultItems = []; }
+
+// ── JWT management ─────────────────────────────────────
+function getJWT() { return localStorage.getItem('pinataJWT') || ''; }
+
+function saveJWT() {
+  const val = document.getElementById('pinataJWT').value.trim();
+  if (!val) { showError('Please paste your Pinata JWT first.'); return; }
+  localStorage.setItem('pinataJWT', val);
+  document.getElementById('configBanner').style.borderColor = 'rgba(76,175,125,0.4)';
+  document.getElementById('configBanner').style.background = 'rgba(76,175,125,0.08)';
+  document.querySelector('.config-save-btn').textContent = '✓ Saved';
+  setTimeout(() => {
+    document.querySelector('.config-save-btn').textContent = 'Save key';
+    document.getElementById('configBanner').style.borderColor = '';
+    document.getElementById('configBanner').style.background = '';
+  }, 2000);
+}
+
+// Pre-fill JWT if saved
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = getJWT();
+  if (saved) {
+    document.getElementById('pinataJWT').value = saved;
+    document.querySelector('.config-save-btn').textContent = '✓ Saved';
+  }
+  renderVault();
+});
+
+// ── Drag & Drop ────────────────────────────────────────
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+document.getElementById('fileInput').addEventListener('change', e => {
+  if (e.target.files[0]) handleFile(e.target.files[0]);
+});
+
+function handleFile(f) {
+  selectedFile = f;
+  document.getElementById('previewStrip').classList.add('visible');
+  document.getElementById('previewName').textContent = f.name;
+  document.getElementById('previewSize').textContent = formatSize(f.size);
+  const thumb = document.getElementById('previewThumb');
+  if (f.type.startsWith('image/')) {
+    const url = URL.createObjectURL(f);
+    thumb.innerHTML = `<img src="${url}" alt="">`;
+  } else {
+    thumb.textContent = typeEmoji(f.type);
+  }
+  if (!document.getElementById('titleInput').value) {
+    document.getElementById('titleInput').value = f.name.replace(/\.[^.]+$/, '');
+  }
+  hideStatus(); hideError(); hideSuccess();
+}
+
+function clearFile() {
+  selectedFile = null;
+  document.getElementById('fileInput').value = '';
+  document.getElementById('previewStrip').classList.remove('visible');
+  document.getElementById('previewThumb').textContent = '📄';
+  document.getElementById('previewName').textContent = '—';
+  document.getElementById('previewSize').textContent = '—';
+  hideStatus(); hideError(); hideSuccess();
+}
+
+// ── AI Description ─────────────────────────────────────
+async function generateDescription() {
+  const btn = document.getElementById('aiDescBtn');
+  const title = document.getElementById('titleInput').value;
+  const tool = document.getElementById('toolSelect').value;
+
+  btn.disabled = true;
+  btn.textContent = '…';
+
+  try {
+    const messages = [];
+
+    // If image file selected, send it as vision input for better description
+    if (selectedFile && selectedFile.type.startsWith('image/')) {
+      const b64 = await fileToBase64(selectedFile);
+      const mediaType = selectedFile.type;
+      messages.push({
+        role: 'user',
+        content: [
+          {
+            type: 'image',
+            source: { type: 'base64', media_type: mediaType, data: b64 }
+          },
+          {
+            type: 'text',
+            text: `Write a short, vivid 2-3 sentence description for this AI-generated artwork. Title: "${title || selectedFile.name}". AI tool used: "${tool || 'an AI tool'}". Describe what you actually see in the image, what makes it visually distinctive, and the mood or atmosphere. Be specific and evocative. No bullet points, no preamble.`
+          }
+        ]
+      });
+    } else {
+      messages.push({
+        role: 'user',
+        content: `Write a short, vivid 2-3 sentence description for an AI-generated creative piece. Title: "${title || 'Untitled'}". AI tool used: "${tool || 'an AI tool'}". Focus on what makes it unique and interesting as a creative work. Be specific and evocative, not generic. No bullet points, no preamble.`
+      });
+    }
+
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 200, messages })
+    });
+
+    if (!resp.ok) throw new Error('API error ' + resp.status);
+    const data = await resp.json();
+    if (data.content && data.content[0]) {
+      document.getElementById('descInput').value = data.content[0].text.trim();
+    }
+  } catch(e) {
+    document.getElementById('descInput').placeholder = 'AI description unavailable — write your own.';
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Generate ✦';
+}
+
+// ── Upload to Pinata ───────────────────────────────────
+async function sealToVault() {
+  if (!selectedFile) { showError('Please select a file to seal.'); return; }
+
+  const jwt = getJWT();
+  if (!jwt) {
+    showError('Please paste your Pinata JWT in the field above and click "Save key" first.');
+    document.getElementById('pinataJWT').focus();
+    return;
+  }
+
+  const title = document.getElementById('titleInput').value.trim() || selectedFile.name;
+  const tool = document.getElementById('toolSelect').value;
+  const desc = document.getElementById('descInput').value.trim();
+
+  hideError(); hideSuccess();
+  setProgress(10);
+  showStatus('Preparing your creation…');
+  document.getElementById('sealBtn').disabled = true;
+
+  try {
+    setProgress(25);
+    showStatus('Uploading to Filecoin via Pinata…');
+
+    // Build FormData for Pinata
+    const fd = new FormData();
+    fd.append('file', selectedFile, selectedFile.name);
+    fd.append('pinataMetadata', JSON.stringify({
+      name: title,
+      keyvalues: {
+        tool: tool || '',
+        description: desc,
+        sealedAt: new Date().toISOString(),
+        originalFilename: selectedFile.name,
+        fileType: selectedFile.type
+      }
+    }));
+    fd.append('pinataOptions', JSON.stringify({ cidVersion: 1 }));
+
+    const resp = await fetch('https://api.pinata.cloud/pinning/pinFileToIPFS', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${jwt}` },
+      body: fd
+    });
+
+    if (!resp.ok) {
+      const errBody = await resp.text();
+      if (resp.status === 401) throw new Error('Invalid Pinata JWT. Please check your API key.');
+      throw new Error(`Upload failed (${resp.status}): ${errBody}`);
+    }
+
+    const result = await resp.json();
+    const cid = result.IpfsHash;
+
+    if (!cid) throw new Error('No CID returned from Pinata. Upload may have failed.');
+
+    setProgress(85);
+    showStatus('Anchoring to vault…');
+    await delay(400);
+    setProgress(100);
+
+    // Generate thumbnail for images
+    let thumbData = null;
+    if (selectedFile.type.startsWith('image/')) {
+      thumbData = await fileToThumb(selectedFile, 48);
+    }
+
+    // Save to local vault
+    const item = {
+      id: Date.now(),
+      title,
+      tool,
+      description: desc,
+      name: selectedFile.name,
+      type: selectedFile.type,
+      size: selectedFile.size,
+      cid,
+      date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+      thumb: thumbData
+    };
+    vaultItems.push(item);
+    localStorage.setItem('vaultItems', JSON.stringify(vaultItems));
+
+    hideStatus();
+    showSuccess(cid);
+    renderVault();
+
+    // Reset form
+    clearFile();
+    document.getElementById('titleInput').value = '';
+    document.getElementById('toolSelect').value = '';
+    document.getElementById('descInput').value = '';
+
+  } catch(err) {
+    hideStatus();
+    showError('Failed to seal: ' + (err.message || 'Unknown error. Check your connection and JWT.'));
+  }
+
+  document.getElementById('sealBtn').disabled = false;
+}
+
+// ── Vault render ───────────────────────────────────────
+function renderVault() {
+  const grid = document.getElementById('vaultGrid');
+  const count = document.getElementById('countBadge');
+  count.textContent = vaultItems.length + ' piece' + (vaultItems.length !== 1 ? 's' : '');
+
+  if (!vaultItems.length) {
+    grid.innerHTML = '<div class="empty-state"><p>⬡</p><p>Nothing sealed yet. Upload your first AI creation above.</p></div>';
+    return;
+  }
+
+  grid.innerHTML = vaultItems.slice().reverse().map(item => `
+    <div class="vault-item">
+      <div class="item-thumb">${item.thumb ? `<img src="${item.thumb}" alt="">` : typeEmoji(item.type)}</div>
+      <div class="item-info">
+        <div class="item-name">${escHtml(item.title || item.name)}</div>
+        <div class="item-tags">
+          <span class="tag tag-type">${escHtml(mimeLabel(item.type))}</span>
+          ${item.tool ? `<span class="tag tag-tool">${escHtml(item.tool)}</span>` : ''}
+        </div>
+        <div class="item-cid">⬡ ${item.cid}</div>
+      </div>
+      <div class="item-actions">
+        <div class="item-date">${item.date}</div>
+        <a class="item-link" href="https://ipfs.io/ipfs/${item.cid}" target="_blank">View ↗</a>
+        <button class="item-delete" onclick="deleteItem(${item.id})" title="Remove from vault">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function deleteItem(id) {
+  if (!confirm('Remove this item from your local vault? (The file stays pinned on IPFS.)')) return;
+  vaultItems = vaultItems.filter(i => i.id !== id);
+  localStorage.setItem('vaultItems', JSON.stringify(vaultItems));
+  renderVault();
+}
+
+function clearVault() {
+  if (!vaultItems.length) return;
+  if (!confirm('Clear all items from your local vault? (Files stay pinned on IPFS/Pinata.)')) return;
+  vaultItems = [];
+  localStorage.setItem('vaultItems', JSON.stringify(vaultItems));
+  renderVault();
+}
+
+// ── UI helpers ─────────────────────────────────────────
+function showStatus(msg) {
+  document.getElementById('statusText').innerHTML = msg;
+  document.getElementById('statusBar').classList.add('visible');
+}
+function hideStatus() {
+  document.getElementById('statusBar').classList.remove('visible');
+  setProgress(0);
+}
+function setProgress(pct) {
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+function showError(msg) {
+  const el = document.getElementById('errorCard');
+  el.textContent = msg;
+  el.classList.add('visible');
+}
+function hideError() { document.getElementById('errorCard').classList.remove('visible'); }
+function showSuccess(cid) {
+  document.getElementById('cidDisplay').textContent = cid;
+  document.getElementById('gatewayIPFS').href = `https://ipfs.io/ipfs/${cid}`;
+  document.getElementById('gatewayPinata').href = `https://gateway.pinata.cloud/ipfs/${cid}`;
+  document.getElementById('successCard').classList.add('visible');
+}
+function hideSuccess() { document.getElementById('successCard').classList.remove('visible'); }
+
+function copyCID() {
+  const cid = document.getElementById('cidDisplay').textContent;
+  navigator.clipboard.writeText(cid).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  });
+}
+
+// ── Utilities ──────────────────────────────────────────
+function typeEmoji(type) {
+  if (!type) return '📄';
+  if (type.startsWith('image')) return '🖼️';
+  if (type.startsWith('video')) return '🎬';
+  if (type.startsWith('audio')) return '🎵';
+  if (type === 'application/pdf') return '📋';
+  return '📄';
+}
+
+function mimeLabel(type) {
+  if (!type) return 'file';
+  if (type.startsWith('image/')) return type.replace('image/', '');
+  if (type.startsWith('video/')) return type.replace('video/', '');
+  if (type.startsWith('audio/')) return type.replace('audio/', '');
+  if (type === 'application/pdf') return 'pdf';
+  return 'file';
+}
+
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function formatSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  return (b / 1048576).toFixed(1) + ' MB';
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function fileToThumb(file, size) {
+  return new Promise(resolve => {
+    const canvas = document.createElement('canvas');
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.7));
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+</script>
+</body>
+  </html>
